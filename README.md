@@ -80,6 +80,10 @@ lib/
   text.ts                 Word counting and paragraph-aware chunking
 ```
 
+## Credits
+
+The list of AI-writing patterns in the system prompt (`lib/prompts.ts`) is adapted from [blader/humanizer](https://github.com/blader/humanizer) (MIT license), which is in turn based on Wikipedia's "Signs of AI writing" guide.
+
 ## Notes
 
 - "No rate limits" refers to the app itself. Groq's own account limits still apply; when they are hit the app backs off and retries automatically. For heavy traffic, use a Groq plan with higher limits.
