@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const MODEL = "llama-3.3-70b-versatile";
+// llama-3.3-70b-versatile was shut down by Groq on 2026-08-16; gpt-oss-120b is Groq's recommended replacement.
+// Set GROQ_MODEL to switch models without a code change.
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
 
 function json(data: unknown, status: number, headers: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {
@@ -98,16 +100,23 @@ export async function POST(req: Request) {
     return json({ error: "Invalid chunk position." }, 400);
   }
 
+  const model = process.env.GROQ_MODEL?.trim() || DEFAULT_MODEL;
+  // gpt-oss models reason before answering: keep that short and out of the output.
+  const reasoningOptions = model.startsWith("openai/gpt-oss")
+    ? { reasoning_effort: "low", include_reasoning: false }
+    : {};
+
   let upstream: Response;
   try {
     upstream = await fetch(GROQ_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: MODEL,
+        model,
+        ...reasoningOptions,
         stream: true,
         temperature: 0.7,
-        max_tokens: 4096,
+        max_completion_tokens: 8192,
         messages: [
           { role: "system", content: buildSystemPrompt(tone, useCase, part, totalParts) },
           { role: "user", content: text },
@@ -132,7 +141,13 @@ export async function POST(req: Request) {
 
   if (!upstream.ok || !upstream.body) {
     const detail = await upstream.text().catch(() => "");
-    console.error(`Groq error ${upstream.status}: ${detail.slice(0, 500)}`);
+    console.error(`Groq error ${upstream.status} (model ${model}): ${detail.slice(0, 500)}`);
+    if (upstream.status === 401) {
+      return json({ error: "The Groq API key was rejected. Check GROQ_API_KEY in your hosting settings." }, 502);
+    }
+    if (upstream.status === 404 || /model_not_found|decommissioned/i.test(detail)) {
+      return json({ error: `The AI model "${model}" is not available on Groq. Set GROQ_MODEL to a current model.` }, 502);
+    }
     return json({ error: `The AI service returned an error (${upstream.status}). Please try again.` }, 502);
   }
 

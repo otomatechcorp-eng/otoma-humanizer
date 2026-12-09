@@ -2,7 +2,9 @@
 
 A free AI writing tool that turns stiff, robotic drafts into clear, natural writing for emails, marketing copy, property listings, LinkedIn posts and assignments. No sign-up, no rate limits.
 
-Built with Next.js 15 (App Router), TypeScript and Tailwind CSS. Rewriting is done by the Groq API (`llama-3.3-70b-versatile`) through a server-side route, so the API key never reaches the browser.
+Built with Next.js 15 (App Router), TypeScript and Tailwind CSS. Rewriting is done by the Groq API (`openai/gpt-oss-120b` by default) through a server-side route, so the API key never reaches the browser.
+
+> Groq shut down `llama-3.3-70b-versatile` on 16 August 2026, so the app uses Groq's recommended replacement. To use a different model, set the optional `GROQ_MODEL` environment variable (see https://console.groq.com/docs/models). No code change is needed.
 
 ## Features
 
@@ -62,6 +64,12 @@ vercel                       # link and create a preview deployment
 vercel env add GROQ_API_KEY  # paste the key when prompted
 vercel --prod
 ```
+
+## Deploy to Netlify
+
+1. Go to https://app.netlify.com/start, choose **Import from Git → GitHub** and pick this repository. Netlify detects Next.js automatically; keep the default build settings.
+2. Under **Environment variables**, add `GROQ_API_KEY` with your Groq key (and `GROQ_MODEL` only if you want a different model).
+3. Click **Deploy**. If you add or change a variable later, use **Deploys → Trigger deploy → Deploy site** so it takes effect.
 
 ## Project structure
 
